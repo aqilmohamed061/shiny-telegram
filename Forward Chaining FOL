@@ -1,0 +1,91 @@
+import itertools
+
+def is_variable(x):
+    return isinstance(x, str) and x.isidentifier() and x[0].islower()
+
+def parse_atom(atom):
+    pred, rest = atom.strip().split("(", 1)
+    args = [a.strip() for a in rest[:-1].split(",")]
+    return pred.strip(), args
+
+def substitute(atom, theta):
+    pred, args = parse_atom(atom)
+    new_args = [theta.get(a, a) for a in args]
+    return f"{pred}({', '.join(new_args)})"
+
+def unify_atoms(a1, a2, theta):
+    p1, args1 = parse_atom(a1)
+    p2, args2 = parse_atom(a2)
+    if p1 != p2 or len(args1) != len(args2):
+        return None
+    new_theta = dict(theta)
+    for x, y in zip(args1, args2):
+        x = new_theta.get(x, x)
+        y = new_theta.get(y, y)
+        if x == y:
+            continue
+        elif is_variable(x):
+            new_theta[x] = y
+        elif is_variable(y):
+            new_theta[y] = x
+        else:
+            return None
+    return new_theta
+
+def match_premises(premises, inferred):
+    substitutions = [{}]
+    for premise in premises:
+        next_substs = []
+        for theta in substitutions:
+            for fact in inferred:
+                merged = unify_atoms(premise, fact, theta)
+                if merged is not None:
+                    next_substs.append(merged)
+        substitutions = next_substs
+    return substitutions
+
+def forward_chain(facts, rules, query):
+    agenda = list(facts)
+    inferred = set()
+
+    print("Initial Facts:", agenda)
+    print(f"Target Query: {query}\n" + "-" * 45)
+
+    while agenda:
+        fact = agenda.pop(0)
+        print(f"Popped from agenda: {fact}")
+
+        if fact == query:
+            print(f"\nResult: TRUE! Query '{query}' has been proved.")
+            return True
+
+        if fact not in inferred:
+            inferred.add(fact)
+
+            for premises, conclusion in rules:
+                for theta in match_premises(premises, inferred):
+                    new_fact = substitute(conclusion, theta)
+                    if new_fact not in inferred and new_fact not in agenda:
+                        print(f"  Rule fired -> Pushing '{new_fact}' to agenda")
+                        agenda.append(new_fact)
+
+    print(f"\nResult: FALSE! Query '{query}' could not be proved.")
+    return False
+
+if __name__ == "__main__":
+    # Classic FOL Knowledge Base (Colonel West / Nono Crime Example)
+    facts = [
+        "American(West)",
+        "Missile(M1)",
+        "Owns(Nono, M1)",
+        "Enemy(Nono, America)"
+    ]
+
+    rules = [
+        (["Missile(x)"], "Weapon(x)"),
+        (["Missile(x)", "Owns(Nono, x)"], "Sells(West, x, Nono)"),
+        (["Enemy(x, America)"], "Hostile(x)"),
+        (["American(x)", "Weapon(y)", "Sells(x, y, z)", "Hostile(z)"], "Criminal(x)")
+    ]
+
+    forward_chain(facts, rules, query="Criminal(West)")
