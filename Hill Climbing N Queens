@@ -1,0 +1,54 @@
+import random
+
+def conflicts(state):
+    n = len(state)
+    count = 0
+    for c1 in range(n):
+        for c2 in range(c1 + 1, n):
+            # Same row or same diagonal
+            if state[c1] == state[c2] or abs(state[c1] - state[c2]) == abs(c1 - c2):
+                count += 1
+    return count
+
+def print_board(state):
+    n = len(state)
+    for r in range(n):
+        print(" ".join("Q" if state[c] == r else "." for c in range(n)))
+    print("-" * (2 * n - 1))
+
+def hill_climbing_n_queens(n=4, max_restarts=10):
+    for attempt in range(1, max_restarts + 1):
+        state = [random.randint(0, n - 1) for _ in range(n)]
+        while True:
+            current = conflicts(state)
+            if current == 0:
+                return f"SUCCESS (Attempt {attempt})", state, 0
+
+            best = list(state)
+            best_conflicts = current
+
+            # Evaluate all neighbors (move each queen in its column)
+            for col in range(n):
+                for row in range(n):
+                    if row != state[col]:
+                        neighbor = list(state)
+                        neighbor[col] = row
+                        h = conflicts(neighbor)
+                        if h < best_conflicts:
+                            best = neighbor
+                            best_conflicts = h
+
+            # Local minimum / plateau reached
+            if best_conflicts >= current:
+                break
+
+            state = best
+
+    return "LOCAL MINIMUM", state, conflicts(state)
+
+if __name__ == "__main__":
+    random.seed(42)
+    status, final_state, remaining_conflicts = hill_climbing_n_queens(n=4)
+    print(f"Status: {status}, Conflicts: {remaining_conflicts}")
+    print("State (row per column):", final_state)
+    print_board(final_state)
