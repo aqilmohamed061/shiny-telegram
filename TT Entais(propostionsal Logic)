@@ -1,0 +1,55 @@
+import itertools
+
+def tt_check_all(kb, alpha, symbols, model):
+    if not symbols:
+        if kb(model):
+            return alpha(model)
+        else:
+            return True  # When KB is False, implication (KB -> alpha) is trivially True
+
+    P = symbols[0]
+    rest = symbols[1:]
+
+    model_true = dict(model, **{P: True})
+    model_false = dict(model, **{P: False})
+
+    return (
+        tt_check_all(kb, alpha, rest, model_true) and
+        tt_check_all(kb, alpha, rest, model_false)
+    )
+
+def tt_entails(kb, alpha, symbols):
+    print(f"{' | '.join(symbols)} | KB    | Query | KB => Query")
+    print("-" * (len(symbols) * 4 + 27))
+
+    for values in itertools.product([True, False], repeat=len(symbols)):
+        model = dict(zip(symbols, values))
+        kb_val = kb(model)
+        q_val = alpha(model)
+        entails_row = (not kb_val) or q_val
+        row_str = " | ".join("T" if v else "F" for v in values)
+        print(f"{row_str} | {str(kb_val):<5} | {str(q_val):<5} | {entails_row}")
+
+    return tt_check_all(kb, alpha, symbols, {})
+
+if __name__ == "__main__":
+    # Example from your truth-table check:
+    # KB: (Q -> P) and (P -> ~Q) and (Q or R)
+    # Using (A -> B) === (not A or B)
+    symbols = ["P", "Q", "R"]
+    kb = lambda m: (
+        ((not m["Q"]) or m["P"]) and
+        ((not m["P"]) or (not m["Q"])) and
+        (m["Q"] or m["R"])
+    )
+
+    query_1 = lambda m: m["R"]                      # Query: R (Entailed -> True)
+    query_2 = lambda m: (not m["R"]) or m["P"]      # Query: R -> P (Not entailed -> False)
+
+    print("Testing Query 1 (R):")
+    result_1 = tt_entails(kb, query_1, symbols)
+    print(f"Result (KB |= R): {result_1}\n")
+
+    print("Testing Query 2 (R -> P):")
+    result_2 = tt_entails(kb, query_2, symbols)
+    print(f"Result (KB |= R -> P): {result_2}")
