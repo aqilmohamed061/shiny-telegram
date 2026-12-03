@@ -1,0 +1,62 @@
+def print_board(state):
+    for i in range(0, 9, 3):
+        print(" ".join(str(x) if x != 0 else "_" for x in state[i:i+3]))
+    print("-" * 5)
+
+def successors(state):
+    next_states = []
+    zero_idx = state.index(0)
+    row, col = divmod(zero_idx, 3)
+
+    # Possible moves: Up, Down, Left, Right
+    moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    for dr, dc in moves:
+        new_r, new_c = row + dr, col + dc
+        if 0 <= new_r < 3 and 0 <= new_c < 3:
+            new_idx = new_r * 3 + new_c
+            board = list(state)
+            board[zero_idx], board[new_idx] = board[new_idx], board[zero_idx]
+            next_states.append(tuple(board))
+    return next_states
+
+def dfs_8_puzzle(start, goal):
+    stack = [start]
+    visited = set()
+    parent = {start: None}
+
+    while stack:
+        state = stack.pop()
+
+        if state == goal:
+            # Reconstruct solution path
+            path = []
+            curr = state
+            while curr is not None:
+                path.append(curr)
+                curr = parent[curr]
+            return "SUCCESS", path[::-1], len(visited)
+
+        if state not in visited:
+            visited.add(state)
+            for s in successors(state):
+                if s not in visited:
+                    if s not in parent:
+                        parent[s] = state
+                    stack.append(s)
+
+    return "FAILURE", [], len(visited)
+
+if __name__ == "__main__":
+    start_state = (1, 2, 3,
+                   4, 5, 6,
+                   0, 7, 8)
+
+    goal_state  = (1, 2, 3,
+                   4, 5, 6,
+                   7, 8, 0)
+
+    status, solution_path, explored = dfs_8_puzzle(start_state, goal_state)
+    print(f"Status: {status} (States Explored: {explored}, Moves: {len(solution_path) - 1})\n")
+    for step, board in enumerate(solution_path):
+        print(f"Step {step}:")
+        print_board(board)
