@@ -1,0 +1,51 @@
+def a_star(start, goal, graph, h):
+    OPEN = {start}
+    CLOSED = set()
+    g = {start: 0}
+    f = {start: g[start] + h[start]}
+    parent = {start: None}
+
+    while OPEN:
+        # Select node n in OPEN with lowest f(n) = g(n) + h(n)
+        n = min(OPEN, key=lambda node: f[node])
+        OPEN.remove(n)
+
+        if n == goal:
+            path = []
+            curr = n
+            while curr is not None:
+                path.append(curr)
+                curr = parent[curr]
+            return "SUCCESS", path[::-1], g[goal]
+
+        CLOSED.add(n)
+
+        for s, step_cost in graph.get(n, []):
+            tentative_g = g[n] + step_cost
+
+            if s in CLOSED and tentative_g >= g.get(s, float("inf")):
+                continue
+
+            if s not in OPEN or tentative_g < g.get(s, float("inf")):
+                parent[s] = n
+                g[s] = tentative_g
+                f[s] = g[s] + h[s]
+                OPEN.add(s)
+                CLOSED.discard(s)
+
+    return "FAILURE", [], float("inf")
+
+if __name__ == "__main__":
+    graph = {
+        "S": [("A", 1), ("B", 4)],
+        "A": [("B", 2), ("C", 5)],
+        "B": [("C", 1), ("G", 6)],
+        "C": [("G", 2)],
+        "G": []
+    }
+    heuristic = {"S": 7, "A": 6, "B": 2, "C": 1, "G": 0}
+
+    status, path, total_cost = a_star("S", "G", graph, heuristic)
+    print(f"Status: {status}")
+    print("Optimal Path:", " -> ".join(path))
+    print(f"Total Path Cost g(G): {total_cost}")
