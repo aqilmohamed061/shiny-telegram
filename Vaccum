@@ -1,0 +1,32 @@
+def vacuum_cleaner_agent(rooms, start_location="A"):
+    location = start_location
+    cost = 0
+
+    def SUCK(room):
+        nonlocal cost
+        rooms[room] = "Clean"
+        cost += 1
+        print(f"Action: SUCK() in Room {room} -> State: {rooms}")
+
+    def MOVE(target):
+        nonlocal location, cost
+        location = target
+        cost += 1
+        print(f"Action: MOVE({target}) -> Current Location: {location}")
+
+    print(f"Initial State: Location = {location}, Rooms = {rooms}")
+
+    while rooms["A"] == "Dirty" or rooms["B"] == "Dirty":
+        if rooms[location] == "Dirty":
+            SUCK(location)
+        else:
+            if location == "A":
+                MOVE("B")
+            else:
+                MOVE("A")
+
+    print(f"Goal Reached! Final Rooms = {rooms}, Total Step Cost = {cost}")
+
+if __name__ == "__main__":
+    initial_rooms = {"A": "Dirty", "B": "Dirty"}
+    vacuum_cleaner_agent(initial_rooms, start_location="A")
