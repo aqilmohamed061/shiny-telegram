@@ -1,0 +1,65 @@
+pruned_branches = []
+
+def alpha_beta(node, depth, alpha, beta, maximizing_player, path="Root"):
+    # Base case: depth = 0 OR terminal(node)
+    if depth == 0 or isinstance(node, int):
+        return node
+
+    if maximizing_player:
+        v = float("-inf")
+        for idx, child in enumerate(node):
+            child_path = f"{path} -> Child[{idx}]"
+            val = alpha_beta(child, depth - 1, alpha, beta, False, child_path)
+            v = max(v, val)
+            alpha = max(alpha, v)
+
+            # Beta cutoff check
+            if alpha >= beta:
+                remaining = node[idx + 1:]
+                if remaining:
+                    pruned_branches.append(
+                        f"Beta Cutoff at {path} (alpha={alpha} >= beta={beta}) -> Pruned: {remaining}"
+                    )
+                break
+        return v
+    else:
+        v = float("inf")
+        for idx, child in enumerate(node):
+            child_path = f"{path} -> Child[{idx}]"
+            val = alpha_beta(child, depth - 1, alpha, beta, True, child_path)
+            v = min(v, val)
+            beta = min(beta, v)
+
+            # Alpha cutoff check
+            if beta <= alpha:
+                remaining = node[idx + 1:]
+                if remaining:
+                    pruned_branches.append(
+                        f"Alpha Cutoff at {path} (beta={beta} <= alpha={alpha}) -> Pruned: {remaining}"
+                    )
+                break
+        return v
+
+if __name__ == "__main__":
+    # Game tree from your Slide 13 solution:
+    # Level 0 (MAX): Root
+    # Level 1 (MIN): Left & Right MIN nodes
+    # Level 2 (MAX): Four MAX nodes
+    # Level 3 (Leaves): [10, 9, 14, 18, 5, 4, 50, 3]
+    game_tree = [
+        [[10, 9], [14, 18]],
+        [[5, 4], [50, 3]]
+    ]
+
+    optimal_value = alpha_beta(
+        node=game_tree,
+        depth=3,
+        alpha=float("-inf"),
+        beta=float("inf"),
+        maximizing_player=True
+    )
+
+    print(f"Optimal Value at Root (MAX): {optimal_value}")
+    print("\nPruned Branches:")
+    for log in pruned_branches:
+        print(" -", log)
