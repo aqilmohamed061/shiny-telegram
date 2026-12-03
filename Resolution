@@ -1,0 +1,57 @@
+def is_variable(x):
+    return isinstance(x, str) and x.isidentifier() and x[0].islower()
+
+def parse_literal(lit):
+    neg = lit.startswith("~")
+    atom = lit[1:] if neg else lit
+    if "(" not in atom:
+        return neg, atom, []
+    pred, rest = atom.split("(", 1)
+    args = [a.strip() for a in rest[:-1].split(",")]
+    return neg, pred.strip(), args
+
+def format_literal(neg, pred, args):
+    prefix = "~" if neg else ""
+    return f"{prefix}{pred}({', '.join(args)})" if args else f"{prefix}{pred}"
+
+def substitute(lit, theta):
+    neg, pred, args = parse_literal(lit)
+    new_args = [theta.get(a, a) for a in args]
+    return format_literal(neg, pred, new_args)
+
+def unify_args(args1, args2):
+    if len(args1) != len(args2):
+        return None
+    theta = {}
+    for a, b in zip(args1, args2):
+        a = theta.get(a, a)
+        b = theta.get(b, b)
+        if a == b:
+            continue
+        elif is_variable(a):
+            theta[a] = b
+        elif is_variable(b):
+            theta[b] = a
+        else:
+            return None
+    return theta
+
+def resolve(c1, c2):
+    resolvents = []
+    for l1 in c1:
+        neg1, pred1, args1 = parse_literal(l1)
+        for l2 in c2:
+            neg2, pred2, args2 = parse_literal(l2)
+            # Match complementary literals (e.g., P(x) and ~P(Marcus))
+            if pred1 == pred2 and neg1 != neg2:
+                theta = unify_args(args1, args2)
+                if theta is not None:
+                    rem1 = {substitute(x, theta) for x in c1 if x != l1}
+                    rem2 = {substitute(x, theta) for x in c2 if x != l2}
+                    resolvents.append(frozenset(rem1 | rem2))
+    return resolvents
+
+def resolution(kb_clauses, query):
+    clauses = [frozenset(c) for c in kb_clauses]
+    neg_query = query[1:] if query.startswith("~") else "~" + query
+    clauses.append(frozenset(
