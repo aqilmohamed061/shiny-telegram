@@ -1,0 +1,37 @@
+def dls(node, goal, limit, graph, path):
+    if node == goal:
+        return "SUCCESS", path
+    if limit == 0:
+        return "FAILURE", None
+
+    for child in graph.get(node, []):
+        if child not in path:  # Avoid cycles along the current branch
+            status, result_path = dls(child, goal, limit - 1, graph, path + [child])
+            if status == "SUCCESS":
+                return "SUCCESS", result_path
+
+    return "FAILURE", None
+
+def ids(start, goal, graph, max_depth=20):
+    for limit in range(max_depth + 1):
+        print(f"Searching at depth limit = {limit}...")
+        status, path = dls(start, goal, limit, graph, [start])
+        if status == "SUCCESS":
+            return f"SUCCESS at depth {limit}", path
+    return "FAILURE", None
+
+if __name__ == "__main__":
+    graph = {
+        "A": ["B", "C"],
+        "B": ["D", "E"],
+        "C": ["F", "G"],
+        "D": [],
+        "E": [],
+        "F": [],
+        "G": []
+    }
+
+    status, solution_path = ids(start="A", goal="G", graph=graph)
+    print(f"\nResult: {status}")
+    if solution_path:
+        print("Path:", " -> ".join(solution_path))
