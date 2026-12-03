@@ -1,0 +1,53 @@
+import random
+import math
+
+def conflicts(state):
+    n = len(state)
+    count = 0
+    for c1 in range(n):
+        for c2 in range(c1 + 1, n):
+            if state[c1] == state[c2] or abs(state[c1] - state[c2]) == abs(c1 - c2):
+                count += 1
+    return count
+
+def print_board(state):
+    n = len(state)
+    for r in range(n):
+        print(" ".join("Q" if state[c] == r else "." for c in range(n)))
+    print("-" * (2 * n - 1))
+
+def simulated_annealing_8_queens(n=8, initial_temp=100.0, min_temp=0.001, alpha=0.99):
+    state = [random.randint(0, n - 1) for _ in range(n)]
+    T = initial_temp
+    steps = 0
+
+    while T > min_temp:
+        steps += 1
+        current_h = conflicts(state)
+        if current_h == 0:
+            return "SUCCESS", state, 0, steps
+
+        # Generate a random neighbor by moving one random queen to a new row
+        next_state = list(state)
+        col = random.randint(0, n - 1)
+        new_row = random.randint(0, n - 1)
+        while new_row == next_state[col]:
+            new_row = random.randint(0, n - 1)
+        next_state[col] = new_row
+
+        delta = current_h - conflicts(next_state)
+
+        # Accept better state unconditionally, or worse state with probability exp(delta / T)
+        if delta > 0 or random.random() < math.exp(delta / T):
+            state = next_state
+
+        T *= alpha
+
+    return ("SUCCESS" if conflicts(state) == 0 else "TERMINATED"), state, conflicts(state), steps
+
+if __name__ == "__main__":
+    random.seed(10)
+    status, final_state, remaining_conflicts, total_steps = simulated_annealing_8_queens()
+    print(f"Status: {status} in {total_steps} steps | Conflicts: {remaining_conflicts}")
+    print("State (row per column):", final_state)
+    print_board(final_state)
